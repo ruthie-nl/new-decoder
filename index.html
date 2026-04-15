@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RxDecoder — AI Prescription Decoder</title>
+<meta name="description" content="Upload a handwritten prescription and get an instant AI-powered decode. Drug names, doses, frequencies, and interaction checks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ────────────────────────────────────────────────────────────────── */
+:root {
+  --sand-1: #eae8e5;
+  --sand-2: #d0c8bb;
+  --sand-3: #c0a898;
+  --olive:  #717267;
+  --forest: #212622;
+
+  /* Light mode */
+  --bg:         #eae8e5;
+  --bg-2:       #ffffff;
+  --bg-3:       #d0c8bb;
+  --surface:    #ffffff;
+  --surface-2:  #f5f3f0;
+  --border:     rgba(113,114,103,0.18);
+  --border-2:   rgba(113,114,103,0.35);
+  --text-1:     #212622;
+  --text-2:     #717267;
+  --text-3:     #9a9890;
+  --accent:     #c0a898;
+  --accent-dark:#a08878;
+  --accent-dim: rgba(192,168,152,0.15);
+  --shadow:     0 2px 24px rgba(33,38,34,0.08);
+  --shadow-lg:  0 8px 48px rgba(33,38,34,0.12);
+}
+
+[data-theme="dark"] {
+  --bg:         #212622;
+  --bg-2:       #2c3029;
+  --bg-3:       #353830;
+  --surface:    #2c3029;
+  --surface-2:  #353830;
+  --border:     rgba(208,200,187,0.1);
+  --border-2:   rgba(208,200,187,0.22);
+  --text-1:     #eae8e5;
+  --text-2:     #a8a99e;
+  --text-3:     #717267;
+  --accent:     #c0a898;
+  --accent-dark:#d4bcae;
+  --accent-dim: rgba(192,168,152,0.12);
+  --shadow:     0 2px 24px rgba(0,0,0,0.3);
+  --shadow-lg:  0 8px 48px rgba(0,0,0,0.4);
+}
+
+/* ── RESET ─────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Montserrat', sans-serif;
+  background: var(--bg);
+  color: var(--text-1);
+  min-height: 100vh;
+  transition: background 0.3s, color 0.3s;
+  overflow-x: hidden;
+}
+
+/* Charter for serif elements */
+.serif {
+  font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif;
+}
+
+/* ── NAV ────────────────────────────────────────────────────────────────────── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 6vw;
+  height: 64px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  transition: background 0.3s, border-color 0.3s;
+}
+
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none; color: var(--text-1);
+  font-weight: 800; font-size: 18px; letter-spacing: -0.02em;
+}
+
+.logo-rx {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--forest);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800; color: var(--sand-1);
+}
+[data-theme="dark"] .logo-rx {
+  background: var(--accent);
+  color: var(--forest);
+}
+
+.nav-right { display: flex; align-items: center; gap: 20px; }
+
+.nav-link {
+  font-size: 13px; font-weight: 500; color: var(--text-2);
+  text-decoration: none; letter-spacing: 0.01em;
+  transition: color 0.2s;
+}
+.nav-link:hover { color: var(--text-1); }
+
+/* Theme toggle */
+.theme-toggle {
+  width: 40px; height: 22px;
+  background: var(--border-2);
+  border-radius: 11px; border: none; cursor: pointer;
+  position: relative; transition: background 0.3s;
+  flex-shrink: 0;
+}
+.theme-toggle::after {
+  content: '';
+  position: absolute; top: 3px; left: 3px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--text-1);
+  transition: transform 0.3s, background 0.3s;
+}
+[data-theme="dark"] .theme-toggle::after { transform: translateX(18px); }
+[data-theme="dark"] .theme-toggle { background: var(--accent); }
+
+.nav-cta {
+  background: var(--forest); color: var(--sand-1);
+  border: none; border-radius: 6px;
+  padding: 8px 18px; font-size: 13px; font-weight: 600;
+  font-family: 'Montserrat', sans-serif;
+  cursor: pointer; transition: opacity 0.2s;
+  letter-spacing: 0.01em;
+}
+.nav-cta:hover { opacity: 0.85; }
+[data-theme="dark"] .nav-cta { background: var(--accent); color: var(--forest); }
+
+/* ── HERO ───────────────────────────────────────────────────────────────────── */
+.hero {
+  padding: 140px 6vw 80px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px; align-items: center;
+  max-width: 1200px; margin: 0 auto;
+}
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; padding: 110px 6vw 60px; }
+  .hero-visual { display: none; }
+}
+
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--olive);
+  margin-bottom: 20px;
+}
+.eyebrow-line { width: 24px; height: 1px; background: var(--olive); }
+
+.hero h1 {
+  font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif;
+  font-size: clamp(38px, 5vw, 62px);
+  font-weight: 400; line-height: 1.1;
+  letter-spacing: -0.02em; color: var(--text-1);
+  margin-bottom: 22px;
+}
+
+.hero h1 strong {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.hero-desc {
+  font-size: 16px; font-weight: 300;
+  color: var(--text-2); line-height: 1.75;
+  margin-bottom: 36px; max-width: 440px;
+}
+
+.hero-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.btn-primary {
+  background: var(--forest); color: var(--sand-1);
+  border: none; border-radius: 6px;
+  padding: 13px 26px; font-size: 14px; font-weight: 600;
+  font-family: 'Montserrat', sans-serif;
+  cursor: pointer; transition: all 0.2s;
+  letter-spacing: 0.01em; text-decoration: none;
+  display: inline-block;
+}
+.btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+[data-theme="dark"] .btn-primary { background: var(--accent); color: var(--forest); }
+
+.btn-secondary {
+  background: transparent; color: var(--text-2);
+  border: 1px solid var(--border-2);
+  border-radius: 6px;
+  padding: 13px 26px; font-size: 14px; font-weight: 500;
+  font-family: 'Montserrat', sans-serif;
+  cursor: pointer; transition: all 0.2s;
+  letter-spacing: 0.01em;
+}
+.btn-secondary:hover { color: var(--text-1); border-color: var(--text-2); }
+
+.hero-note {
+  margin-top: 16px;
+  font-size: 12px; color: var(--text-3);
+  letter-spacing: 0.02em;
+}
+
+/* Hero visual — sample decode card */
+.hero-visual {
+  display: flex; justify-content: center;
+}
+
+.sample-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 24px;
+  width: 340px;
+  box-shadow: var(--shadow-lg);
+  animation: floatCard 4s ease-in-out infinite;
+}
+
+@keyframes floatCard {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.sc-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.sc-title {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-3);
+}
+.sc-badge {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 10px; border-radius: 20px;
+  background: var(--accent-dim); color: var(--accent-dark);
+}
+
+.sc-drug {
+  padding: 10px 12px; margin-bottom: 8px;
+  background: var(--surface-2);
+  border-radius: 8px; border-left: 2px solid var(--accent);
+}
+.sc-drug-name { font-size: 13px; font-weight: 700; color: var(--text-1); margin-bottom: 3px; }
+.sc-drug-detail { font-size: 11px; color: var(--text-2); line-height: 1.5; }
+
+.sc-ok {
+  margin-top: 14px; padding: 10px 12px;
+  border-radius: 8px; background: rgba(113,114,103,0.08);
+  font-size: 12px; font-weight: 600; color: var(--olive);
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* ── DIVIDER ────────────────────────────────────────────────────────────────── */
+.divider {
+  height: 1px; background: var(--border);
+  margin: 0 6vw;
+}
+
+/* ── DECODER APP ────────────────────────────────────────────────────────────── */
+.decoder {
+  padding: 80px 6vw;
+  max-width: 1000px; margin: 0 auto;
+}
+
+.decoder-header { margin-bottom: 40px; }
+.section-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--olive);
+  margin-bottom: 12px;
+}
+.decoder-header h2 {
+  font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif;
+  font-size: clamp(26px, 3.5vw, 40px);
+  font-weight: 400; letter-spacing: -0.02em; line-height: 1.2;
+}
+
+.decoder-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 700px) {
+  .decoder-layout { grid-template-columns: 1fr; }
+}
+
+/* Upload panel */
+.upload-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.panel-tab {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+.tab-btn {
+  flex: 1; padding: 14px 16px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.05em;
+  text-transform: uppercase; color: var(--text-3);
+  background: none; border: none; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  font-family: 'Montserrat', sans-serif;
+  transition: all 0.2s;
+}
+.tab-btn.active { color: var(--text-1); border-bottom-color: var(--accent); }
+
+.panel-body { padding: 24px; }
+
+/* Drop zone */
+.drop-zone {
+  border: 1.5px dashed var(--border-2);
+  border-radius: 10px;
+  padding: 40px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+.drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.dz-icon { font-size: 32px; margin-bottom: 12px; }
+.dz-title { font-size: 14px; font-weight: 600; color: var(--text-1); margin-bottom: 6px; }
+.dz-sub { font-size: 12px; color: var(--text-3); }
+
+.dz-preview {
+  margin-top: 16px;
+  border-radius: 8px; overflow: hidden;
+  border: 1px solid var(--border);
+}
+.dz-preview img { width: 100%; display: block; max-height: 200px; object-fit: cover; }
+
+/* API key input */
+.api-section { margin-top: 20px; }
+.field-label {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--text-3);
+  margin-bottom: 8px; display: block;
+}
+.field-input {
+  width: 100%; padding: 10px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text-1);
+  font-size: 13px; font-family: 'Montserrat', sans-serif;
+  outline: none; transition: border-color 0.2s;
+}
+.field-input:focus { border-color: var(--accent); }
+.field-input::placeholder { color: var(--text-3); }
+.field-hint {
+  font-size: 11px; color: var(--text-3);
+  margin-top: 6px; line-height: 1.5;
+}
+.field-hint a { color: var(--accent-dark); }
+
+.decode-btn {
+  width: 100%; margin-top: 20px;
+  background: var(--forest); color: var(--sand-1);
+  border: none; border-radius: 8px;
+  padding: 14px; font-size: 14px; font-weight: 700;
+  font-family: 'Montserrat', sans-serif;
+  cursor: pointer; transition: all 0.2s;
+  letter-spacing: 0.02em;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.decode-btn:hover:not(:disabled) { opacity: 0.85; transform: translateY(-1px); }
+.decode-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+[data-theme="dark"] .decode-btn { background: var(--accent); color: var(--forest); }
+
+/* Text input tab */
+.text-area {
+  width: 100%;
+  min-height: 160px;
+  padding: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-1);
+  font-size: 13px; font-family: 'Montserrat', sans-serif;
+  resize: vertical; outline: none;
+  transition: border-color 0.2s; line-height: 1.6;
+}
+.text-area:focus { border-color: var(--accent); }
+.text-area::placeholder { color: var(--text-3); }
+
+/* Results panel */
+.results-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  min-height: 400px;
+  overflow: hidden;
+}
+
+.results-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.results-title {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--text-2);
+}
+.results-status {
+  font-size: 11px; font-weight: 600; color: var(--text-3);
+}
+
+.results-body { padding: 20px; }
+
+/* Empty state */
+.empty-state {
+  padding: 60px 20px; text-align: center;
+}
+.empty-icon { font-size: 36px; margin-bottom: 14px; opacity: 0.4; }
+.empty-title { font-size: 15px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
+.empty-sub { font-size: 13px; color: var(--text-3); line-height: 1.6; }
+
+/* Loading state */
+.loading-state {
+  padding: 60px 20px; text-align: center; display: none;
+}
+.loader {
+  width: 40px; height: 40px; margin: 0 auto 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-title { font-size: 14px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+.loading-sub { font-size: 12px; color: var(--text-3); }
+
+/* Result content */
+.result-content { display: none; }
+
+.result-patient {
+  padding: 12px 14px; margin-bottom: 16px;
+  background: var(--surface-2); border-radius: 8px;
+  font-size: 13px; color: var(--text-2); line-height: 1.7;
+}
+.result-patient strong { color: var(--text-1); font-weight: 600; }
+
+.result-drug {
+  padding: 14px; margin-bottom: 10px;
+  background: var(--surface-2);
+  border-radius: 10px;
+  border-left: 3px solid var(--accent);
+}
+.rd-name {
+  font-size: 14px; font-weight: 700; color: var(--text-1);
+  margin-bottom: 8px;
+}
+.rd-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.rd-item { font-size: 12px; color: var(--text-2); }
+.rd-item span { color: var(--text-3); font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 1px; }
+
+.result-section-title {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-3);
+  margin: 20px 0 10px;
+}
+
+.interaction-flag {
+  padding: 10px 14px; border-radius: 8px;
+  font-size: 13px; margin-bottom: 8px; line-height: 1.5;
+}
+.flag-ok { background: rgba(113,114,103,0.1); color: var(--olive); }
+.flag-moderate { background: rgba(192,168,152,0.2); color: #8a6e5a; }
+.flag-severe { background: rgba(180,80,60,0.12); color: #a03020; }
+[data-theme="dark"] .flag-severe { background: rgba(180,80,60,0.2); color: #e07060; }
+
+.unclear-flag {
+  padding: 10px 14px; border-radius: 8px; margin-top: 10px;
+  background: var(--accent-dim); border-left: 3px solid var(--accent);
+  font-size: 12px; color: var(--text-2); line-height: 1.6;
+}
+
+.confidence-row {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 16px; padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--text-3);
+}
+.conf-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.conf-high { background: #5a8a60; }
+.conf-medium { background: #c0a040; }
+.conf-low { background: #b05040; }
+
+/* ── HOW IT WORKS ───────────────────────────────────────────────────────────── */
+.hiw {
+  padding: 80px 6vw;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.hiw-inner { max-width: 1000px; margin: 0 auto; }
+.hiw h2 {
+  font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif;
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 400; letter-spacing: -0.02em;
+  margin-bottom: 48px;
+}
+
+.steps-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 32px;
+}
+.step { position: relative; }
+.step-num {
+  font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif;
+  font-size: 48px; font-weight: 700;
+  color: var(--border-2); line-height: 1; margin-bottom: 16px;
+}
+.step h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.step p { font-size: 13px; color: var(--text-2); line-height: 1.65; font-weight: 300; }
+
+/* ── FEATURES ───────────────────────────────────────────────────────────────── */
+.features-section {
+  padding: 80px 6vw;
+  max-width: 1000px; margin: 0 auto;
+}
+.features-section h2 {
+  font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif;
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 400; letter-spacing: -0.02em;
+  margin-bottom: 48px;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
+
+.feat {
+  padding: 28px 24px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  transition: background 0.2s;
+}
+.feat:hover { background: var(--accent-dim); }
+
+.feat-num {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+  color: var(--text-3); margin-bottom: 14px;
+}
+.feat h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.feat p { font-size: 13px; color: var(--text-2); line-height: 1.6; font-weight: 300; }
+
+/* ── FOOTER ─────────────────────────────────────────────────────────────────── */
+footer {
+  padding: 36px 6vw;
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px;
+}
+.footer-logo {
+  font-size: 16px; font-weight: 800; color: var(--text-1);
+  letter-spacing: -0.02em;
+}
+.footer-right { font-size: 12px; color: var(--text-3); }
+
+/* ── ANIMATIONS ─────────────────────────────────────────────────────────────── */
+.fade-up {
+  opacity: 0; transform: translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.fade-up.visible { opacity: 1; transform: none; }
+
+/* ── MOBILE ─────────────────────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  nav { padding: 0 4vw; }
+  .nav-link { display: none; }
+  .decoder { padding: 60px 4vw; }
+  .hero { padding: 100px 4vw 60px; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="logo-rx">Rx</div>
+    RxDecoder
+  </a>
+  <div class="nav-right">
+    <a href="#decoder" class="nav-link">Decoder</a>
+    <a href="#how" class="nav-link">How it works</a>
+    <a href="#features" class="nav-link">Features</a>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode"></button>
+    <button class="nav-cta" onclick="document.getElementById('decoder').scrollIntoView({behavior:'smooth'})">Try Free</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-text">
+    <div class="hero-eyebrow">
+      <span class="eyebrow-line"></span>
+      AI-powered · For Nigerian Pharmacists
+    </div>
+    <h1 class="serif">Decode any<br><strong>handwritten</strong><br>prescription.</h1>
+    <p class="hero-desc">
+      Upload a prescription image. Get back clean drug names, decoded frequencies, interaction checks, and clinical flags — powered by AI, in seconds.
+    </p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="document.getElementById('decoder').scrollIntoView({behavior:'smooth'})">Decode a Prescription →</button>
+      <a href="#how" class="btn-secondary">How it works</a>
+    </div>
+    <p class="hero-note">No account required · Your API key stays in your browser · Free to use</p>
+  </div>
+
+  <div class="hero-visual">
+    <div class="sample-card">
+      <div class="sc-header">
+        <div class="sc-title">Decoded prescription</div>
+        <div class="sc-badge">High confidence</div>
+      </div>
+      <div class="sc-drug">
+        <div class="sc-drug-name">💊 Amlodipine 5mg</div>
+        <div class="sc-drug-detail">Once daily (OD) · 30 days · Morning</div>
+      </div>
+      <div class="sc-drug">
+        <div class="sc-drug-name">💊 Metformin 500mg</div>
+        <div class="sc-drug-detail">Twice daily (BD) · 30 days · With food</div>
+      </div>
+      <div class="sc-drug">
+        <div class="sc-drug-name">💊 Atorvastatin 20mg</div>
+        <div class="sc-drug-detail">At night (Nocte) · 30 days</div>
+      </div>
+      <div class="sc-ok">
+        <span>✓</span> No major interactions detected
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- DECODER -->
+<section class="decoder" id="decoder">
+  <div class="decoder-header fade-up">
+    <div class="section-label">AI Decoder</div>
+    <h2 class="serif">Upload & decode</h2>
+  </div>
+
+  <div class="decoder-layout">
+    <!-- Input panel -->
+    <div class="upload-panel fade-up">
+      <div class="panel-tab">
+        <button class="tab-btn active" id="tab-image" onclick="switchTab('image')">Image Upload</button>
+        <button class="tab-btn" id="tab-text" onclick="switchTab('text')">Type / Paste</button>
+      </div>
+      <div class="panel-body">
+
+        <!-- Image tab -->
+        <div id="pane-image">
+          <div class="drop-zone" id="dropZone">
+            <input type="file" id="fileInput" accept="image/*" onchange="handleFile(this.files[0])">
+            <div class="dz-icon">🖼️</div>
+            <div class="dz-title">Drop prescription image here</div>
+            <div class="dz-sub">or click to browse · JPG, PNG, WEBP</div>
+          </div>
+          <div class="dz-preview" id="imgPreview" style="display:none">
+            <img id="previewImg" src="" alt="Prescription preview">
+          </div>
+        </div>
+
+        <!-- Text tab -->
+        <div id="pane-text" style="display:none">
+          <textarea class="text-area" id="textInput"
+            placeholder="Paste or type the prescription text here...&#10;&#10;Example:&#10;Tab Metformin 500mg bd × 30/7&#10;Cap Amoxicillin 500mg tds × 7/7&#10;Tab Paracetamol 500mg prn"></textarea>
+        </div>
+
+        <!-- API key -->
+        <div class="api-section">
+          <label class="field-label" for="apiKey">OpenAI API Key</label>
+          <input class="field-input" type="password" id="apiKey"
+            placeholder="sk-..." autocomplete="off">
+          <p class="field-hint">
+            Your key is never stored or sent to our servers — it calls OpenAI directly from your browser.
+            Get a key at <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com</a>.
+          </p>
+        </div>
+
+        <button class="decode-btn" id="decodeBtn" onclick="decode()" disabled>
+          <span id="btnText">Decode Prescription</span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Results panel -->
+    <div class="results-panel fade-up">
+      <div class="results-header">
+        <span class="results-title">Decoded Output</span>
+        <span class="results-status" id="resultsStatus">Waiting for input</span>
+      </div>
+      <div class="results-body">
+
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">📋</div>
+          <div class="empty-title">No prescription decoded yet</div>
+          <div class="empty-sub">Upload an image or paste prescription text,<br>enter your OpenAI key, and hit Decode.</div>
+        </div>
+
+        <div class="loading-state" id="loadingState">
+          <div class="loader"></div>
+          <div class="loading-title">Analysing prescription…</div>
+          <div class="loading-sub" id="loadingMsg">Reading handwriting & extracting drugs</div>
+        </div>
+
+        <div class="result-content" id="resultContent"></div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- HOW IT WORKS -->
+<section class="hiw" id="how">
+  <div class="hiw-inner">
+    <div class="section-label fade-up">How it works</div>
+    <h2 class="serif fade-up">Simple enough to use<br>at the dispensing counter.</h2>
+    <div class="steps-grid">
+      <div class="step fade-up">
+        <div class="step-num">01</div>
+        <h3>Upload or paste</h3>
+        <p>Take a photo of the handwritten prescription or paste the text directly into the decoder.</p>
+      </div>
+      <div class="step fade-up">
+        <div class="step-num">02</div>
+        <h3>AI reads it</h3>
+        <p>GPT-4o Vision reads the handwriting, decodes Latin abbreviations, and extracts structured drug data.</p>
+      </div>
+      <div class="step fade-up">
+        <div class="step-num">03</div>
+        <h3>Review the output</h3>
+        <p>Get clean drug names, doses, frequencies, durations, interaction flags, and illegibility alerts.</p>
+      </div>
+      <div class="step fade-up">
+        <div class="step-num">04</div>
+        <h3>Dispense with confidence</h3>
+        <p>Apply your clinical judgment with the AI summary as a second pair of eyes before dispensing.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features-section" id="features">
+  <div class="section-label fade-up">Features</div>
+  <h2 class="serif fade-up">Built for pharmacists.<br>Designed for speed.</h2>
+  <div class="features-grid fade-up">
+    <div class="feat">
+      <div class="feat-num">01</div>
+      <h3>Handwriting recognition</h3>
+      <p>GPT-4o Vision handles even the most illegible doctor handwriting with high accuracy.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-num">02</div>
+      <h3>Abbreviation decoder</h3>
+      <p>od, bd, tds, qid, prn, stat, nocte, mane, ac, pc — all decoded into plain English.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-num">03</div>
+      <h3>Interaction checker</h3>
+      <p>Flags mild, moderate, and severe drug interactions before you dispense. Severity-coded alerts.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-num">04</div>
+      <h3>Nigerian drug names</h3>
+      <p>Recognises NAFDAC-listed generics and local brand names used across Nigeria.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-num">05</div>
+      <h3>Illegibility detection</h3>
+      <p>Clearly flags sections that couldn't be read so you know exactly when to call the prescriber.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-num">06</div>
+      <h3>Privacy-first</h3>
+      <p>Your API key and prescription data go directly to OpenAI — nothing is stored on our servers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">💊 RxDecoder</div>
+  <div class="footer-right">Built for Nigerian pharmacists · © 2025 · Always apply clinical judgment</div>
+</footer>
+
+<script>
+// ── THEME ────────────────────────────────────────────────────────────────────
+const html = document.documentElement;
+const saved = localStorage.getItem('rxtheme') || 'light';
+html.setAttribute('data-theme', saved);
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('rxtheme', next);
+});
+
+// ── SCROLL REVEALS ───────────────────────────────────────────────────────────
+const obs = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 100);
+      obs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-up').forEach(el => obs.observe(el));
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('pane-image').style.display = tab === 'image' ? '' : 'none';
+  document.getElementById('pane-text').style.display  = tab === 'text'  ? '' : 'none';
+  document.getElementById('tab-image').classList.toggle('active', tab === 'image');
+  document.getElementById('tab-text').classList.toggle('active',  tab === 'text');
+  checkReady();
+}
+
+// ── FILE UPLOAD ──────────────────────────────────────────────────────────────
+let uploadedFile = null;
+
+function handleFile(file) {
+  if (!file) return;
+  uploadedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('previewImg').src = e.target.result;
+    document.getElementById('imgPreview').style.display = '';
+  };
+  reader.readAsDataURL(file);
+  checkReady();
+}
+
+// Drag & drop
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+
+// ── ENABLE BUTTON ────────────────────────────────────────────────────────────
+function checkReady() {
+  const key = document.getElementById('apiKey').value.trim();
+  const isImage = document.getElementById('pane-image').style.display !== 'none';
+  const hasImage = !!uploadedFile;
+  const hasText = document.getElementById('textInput').value.trim().length > 10;
+  const ready = key.startsWith('sk-') && (isImage ? hasImage : hasText);
+  document.getElementById('decodeBtn').disabled = !ready;
+}
+
+document.getElementById('apiKey').addEventListener('input', checkReady);
+document.getElementById('textInput').addEventListener('input', checkReady);
+
+// ── DECODE ───────────────────────────────────────────────────────────────────
+async function decode() {
+  const key = document.getElementById('apiKey').value.trim();
+  const isImage = document.getElementById('pane-image').style.display !== 'none';
+
+  setLoading(true);
+
+  try {
+    let result;
+    if (isImage) {
+      result = await decodeImage(key);
+    } else {
+      result = await decodeText(key);
+    }
+    renderResult(result);
+  } catch (err) {
+    renderError(err.message);
+  }
+}
+
+function setLoading(on) {
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('loadingState').style.display = on ? 'block' : 'none';
+  document.getElementById('resultContent').style.display = on ? 'none' : 'block';
+  document.getElementById('resultsStatus').textContent = on ? 'Analysing…' : 'Complete';
+  document.getElementById('decodeBtn').disabled = on;
+  document.getElementById('btnText').textContent = on ? 'Decoding…' : 'Decode Prescription';
+
+  const msgs = ['Reading handwriting…', 'Extracting drug data…', 'Checking interactions…', 'Formatting output…'];
+  if (on) {
+    let i = 0;
+    window._loadingInterval = setInterval(() => {
+      document.getElementById('loadingMsg').textContent = msgs[i % msgs.length];
+      i++;
+    }, 1800);
+  } else {
+    clearInterval(window._loadingInterval);
+  }
+}
+
+const SYSTEM_PROMPT = `You are RxDecoder, an expert AI prescription decoder for Nigerian pharmacists.
+Analyse the prescription and return ONLY a valid JSON object — no extra text, no markdown fences.
+
+JSON structure:
+{
+  "patient": "name, age/sex if visible, or null",
+  "date": "date if visible, or null",
+  "prescriber": "doctor/hospital if visible, or null",
+  "drugs": [
+    {
+      "name": "full drug name",
+      "dose": "dosage strength",
+      "frequency": "decoded in plain English e.g. Twice daily (BD)",
+      "duration": "e.g. 7 days, or null",
+      "route": "oral/IV/topical etc, or null",
+      "instructions": "special instructions, or null"
+    }
+  ],
+  "interactions": [
+    {
+      "severity": "none|mild|moderate|severe",
+      "drugs_involved": ["drug1", "drug2"],
+      "description": "plain English description"
+    }
+  ],
+  "unclear": "describe illegible sections, or null",
+  "notes": "any additional clinical notes, or null",
+  "confidence": "high|medium|low"
+}
+
+Abbreviation guide: od=Once daily, bd=Twice daily, tds=Three times daily, qid=Four times daily,
+prn=As needed, stat=Immediately, nocte=At night, mane=Morning, ac=Before meals, pc=After meals.
+Check for dangerous drug interactions. Use Nigerian brand names where relevant (Lonart, Ampiclox, Coartem etc).`;
+
+async function decodeImage(key) {
+  const reader = new FileReader();
+  const base64 = await new Promise((res, rej) => {
+    reader.onload = e => res(e.target.result.split(',')[1]);
+    reader.onerror = rej;
+    reader.readAsDataURL(uploadedFile);
+  });
+
+  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${key}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o',
+      max_tokens: 1200,
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: [
+          { type: 'image_url', image_url: { url: `data:${uploadedFile.type};base64,${base64}` } },
+          { type: 'text', text: 'Decode this handwritten prescription. Return only JSON.' }
+        ]}
+      ]
+    })
+  });
+
+  return parseResponse(await resp.json());
+}
+
+async function decodeText(key) {
+  const text = document.getElementById('textInput').value.trim();
+  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${key}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o',
+      max_tokens: 1200,
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: `Decode this prescription text:\n\n${text}\n\nReturn only JSON.` }
+      ]
+    })
+  });
+
+  return parseResponse(await resp.json());
+}
+
+function parseResponse(data) {
+  if (data.error) throw new Error(data.error.message || 'OpenAI API error');
+  const raw = data.choices?.[0]?.message?.content || '';
+  const clean = raw.replace(/```json|```/g, '').trim();
+  try { return JSON.parse(clean); }
+  catch { throw new Error('Could not parse AI response. Try a clearer image.'); }
+}
+
+// ── RENDER RESULT ────────────────────────────────────────────────────────────
+function renderResult(rx) {
+  setLoading(false);
+  const el = document.getElementById('resultContent');
+  let html = '';
+
+  if (rx.patient || rx.prescriber || rx.date) {
+    html += `<div class="result-patient">`;
+    if (rx.patient)    html += `<strong>Patient:</strong> ${esc(rx.patient)}<br>`;
+    if (rx.prescriber) html += `<strong>Prescriber:</strong> ${esc(rx.prescriber)}<br>`;
+    if (rx.date)       html += `<strong>Date:</strong> ${esc(rx.date)}`;
+    html += `</div>`;
+  }
+
+  html += `<div class="result-section-title">Drugs</div>`;
+  (rx.drugs || []).forEach(d => {
+    html += `<div class="result-drug">
+      <div class="rd-name">💊 ${esc(d.name || 'Unknown drug')}</div>
+      <div class="rd-grid">
+        ${d.dose        ? `<div class="rd-item"><span>Dose</span>${esc(d.dose)}</div>` : ''}
+        ${d.frequency   ? `<div class="rd-item"><span>Frequency</span>${esc(d.frequency)}</div>` : ''}
+        ${d.duration    ? `<div class="rd-item"><span>Duration</span>${esc(d.duration)}</div>` : ''}
+        ${d.route       ? `<div class="rd-item"><span>Route</span>${esc(d.route)}</div>` : ''}
+        ${d.instructions? `<div class="rd-item" style="grid-column:1/-1"><span>Note</span>${esc(d.instructions)}</div>` : ''}
+      </div>
+    </div>`;
+  });
+
+  html += `<div class="result-section-title">Interactions</div>`;
+  const flags = (rx.interactions || []).filter(i => i.severity !== 'none');
+  if (flags.length === 0) {
+    html += `<div class="interaction-flag flag-ok">✓ No major drug interactions detected</div>`;
+  } else {
+    flags.forEach(f => {
+      const cls = f.severity === 'severe' ? 'flag-severe' : 'flag-moderate';
+      const icon = f.severity === 'severe' ? '🚨' : '⚠️';
+      html += `<div class="interaction-flag ${cls}">${icon} <strong>${f.severity.toUpperCase()}</strong> — ${esc(f.description)}</div>`;
+    });
+  }
+
+  if (rx.unclear) {
+    html += `<div class="unclear-flag">❓ <strong>Illegible section:</strong> ${esc(rx.unclear)}</div>`;
+  }
+
+  if (rx.notes) {
+    html += `<div class="result-section-title">Notes</div>`;
+    html += `<div style="font-size:13px;color:var(--text-2);line-height:1.6">${esc(rx.notes)}</div>`;
+  }
+
+  const confColor = rx.confidence === 'high' ? 'conf-high' : rx.confidence === 'medium' ? 'conf-medium' : 'conf-low';
+  html += `<div class="confidence-row">
+    <span class="conf-dot ${confColor}"></span>
+    Confidence: <strong style="color:var(--text-1)">${(rx.confidence || 'unknown').toUpperCase()}</strong>
+    &nbsp;·&nbsp; Always apply clinical judgment before dispensing.
+  </div>`;
+
+  el.innerHTML = html;
+  document.getElementById('resultsStatus').textContent = `${(rx.drugs||[]).length} drug${(rx.drugs||[]).length !== 1 ? 's' : ''} decoded`;
+}
+
+function renderError(msg) {
+  setLoading(false);
+  const el = document.getElementById('resultContent');
+  el.innerHTML = `<div class="interaction-flag flag-severe" style="margin-top:8px">
+    ⚠️ <strong>Error:</strong> ${esc(msg)}
+    <br><br><span style="font-weight:300;font-size:12px">Check your API key is valid and has GPT-4o access. Ensure the image is clear and well-lit.</span>
+  </div>`;
+  document.getElementById('resultsStatus').textContent = 'Error';
+  document.getElementById('decodeBtn').disabled = false;
+  document.getElementById('btnText').textContent = 'Try Again';
+}
+
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+
+</body>
+</html>
